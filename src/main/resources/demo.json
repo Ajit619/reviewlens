@@ -1,0 +1,27 @@
+{
+  "product": "Example Headphones (fictional)",
+  "verdict": "CONSIDER",
+  "score": 74,
+  "confidence": 68,
+  "summary": "Strong sound and battery life, but comfort and hinge durability divide owners.",
+  "fit": {"score": 80, "reason": "Good for commuting, less suitable for all-day wear."},
+  "regretRisk": {"score": 38, "reason": "Some owners report loose hinges after months of use."},
+  "trust": {"score": 72, "reason": "Mostly specific feedback, with some sponsored coverage."},
+  "pros": [
+    {"text": "Clear, balanced sound", "sources": []},
+    {"text": "Long battery life", "sources": []}
+  ],
+  "cons": [
+    {"text": "Tight fit during long sessions", "sources": []},
+    {"text": "Mixed hinge durability", "sources": []}
+  ],
+  "sourceViews": [
+    {"source": "Reddit", "sentiment": 61, "summary": "Concerned about durability"},
+    {"source": "YouTube", "sentiment": 82, "summary": "Impressed by the sound"},
+    {"source": "Web", "sentiment": 76, "summary": "Good overall value"}
+  ],
+  "alternatives": [
+    {"name": "Example Comfort Pro", "why": "Lighter and softer", "tradeoff": "Shorter battery life"},
+    {"name": "Example Studio", "why": "Stronger build", "tradeoff": "Bulkier design"}
+  ]
+}
