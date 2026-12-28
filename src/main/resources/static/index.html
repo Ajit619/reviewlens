@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReviewLens</title>
+<style>
+:root{--bg:#0b1020;--card:#151c32;--line:#2a3454;--text:#eef2ff;--muted:#a3aecb;--accent:#7c8cff;--good:#3ddc97;--warn:#ffc857;--bad:#ff6b7a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;color:var(--text);line-height:1.55;background:radial-gradient(circle at 50% -10%,#2b3575,var(--bg) 50%) no-repeat var(--bg);min-height:100vh}
+main{max-width:1050px;margin:auto;padding:28px 20px 70px}
+.logo{font-size:1.25rem;font-weight:800}.logo span{color:var(--accent)}
+.hero{text-align:center;padding:55px 0 28px}
+h1{font-size:clamp(2.1rem,6vw,3.7rem);line-height:1.08;margin:0 0 14px}
+h2,h3{margin-top:0}p{color:var(--muted)}
+form,.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+form{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+label{font-size:.88rem;font-weight:600}.wide{grid-column:1/-1}
+input{width:100%;margin-top:6px;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0d142a;color:var(--text);font:inherit}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{padding:14px;border:0;border-radius:10px;background:var(--accent);color:#080d20;font:inherit;font-weight:800;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+#status{text-align:center;min-height:28px;margin:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}
+.verdict{display:flex;gap:26px;align-items:center}
+.ring{--c:var(--accent);flex:0 0 125px;height:125px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(var(--card) 60%,transparent 62%),conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0)}
+.ring b{font-size:2rem}.badge{font-weight:900;font-size:1.35rem}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:9px 0}.bar i{display:block;height:100%;background:var(--accent)}
+.notice{border:1px solid var(--warn);color:var(--warn);padding:11px 15px;border-radius:10px;margin-bottom:12px}
+li{margin:9px 0}a{color:#aab4ff;overflow-wrap:anywhere}ul{padding-left:20px}
+@media(max-width:600px){form{grid-template-columns:1fr}.verdict{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Review<span>Lens</span></div>
+  <section class="hero">
+    <h1>Know before you buy.</h1>
+    <p>Reddit, YouTube and web reviews, combined into one clear answer.</p>
+  </section>
+
+  <form id="form">
+    <label>Product
+      <input id="product" required maxlength="120" placeholder="Brand and exact model">
+    </label>
+    <label>Budget (optional)
+      <input id="budget" maxlength="60" placeholder="e.g. ₹20,000 or $250">
+    </label>
+    <label class="wide">What matters to you? (optional)
+      <input id="needs" maxlength="300" placeholder="e.g. comfort, battery life, travel">
+    </label>
+    <button id="button" class="wide">Analyze product</button>
+  </form>
+
+  <p id="status" role="status"></p>
+  <section id="result"></section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Math.max(0, Math.min(100, Number(v) || 0));
+const arr = v => Array.isArray(v) ? v : [];
+const safeUrl = v => /^https?:\/\//i.test(v) ? esc(v) : '#';
+
+const metric = (title, m) => `<div class="card"><h3>${title}: ${num(m?.score)}/100</h3>
+  <div class="bar"><i style="width:${num(m?.score)}%"></i></div><p>${esc(m?.reason)}</p></div>`;
+
+const points = (title, items) => `<div class="card"><h3>${title}</h3><ul>${
+  arr(items).map(x => `<li>${esc(x.text)} ${arr(x.sources).map(Number).filter(Number.isInteger)
+    .map(n => `<a href="#source-${n}">[${n}]</a>`).join(' ')}</li>`).join('')}</ul></div>`;
+
+function render(data) {
+  const r = data.report;
+  const color = {BUY:'var(--good)', CONSIDER:'var(--warn)', SKIP:'var(--bad)'}[r.verdict] || 'var(--accent)';
+  $('result').innerHTML = `
+    ${arr(data.warnings).map(w => `<div class="notice">${esc(w)}</div>`).join('')}
+    <div class="card verdict">
+      <div class="ring" style="--v:${num(r.score)};--c:${color}"><b>${num(r.score)}</b></div>
+      <div><div class="badge" style="color:${color}">${esc(r.verdict)}</div>
+        <h2>${esc(r.product)}</h2><p>${esc(r.summary)}</p>
+        <small>AI confidence: ${num(r.confidence)}%</small></div>
+    </div>
+    <div class="grid">${metric('Personal Fit', r.fit)}${metric('Regret Risk', r.regretRisk)}${metric('Review Trust', r.trust)}</div>
+    <div class="grid">${points('What people like', r.pros)}${points('What people dislike', r.cons)}</div>
+    <div class="grid">${arr(r.sourceViews).map(s => metric(esc(s.source),
+      {score:s.sentiment, reason:s.summary})).join('')}</div>
+    <h2 style="margin-top:32px">Better options to consider</h2>
+    <div class="grid">${arr(r.alternatives).map(a => `<div class="card"><h3>${esc(a.name)}</h3>
+      <p>${esc(a.why)}</p><small>Trade-off: ${esc(a.tradeoff)}</small></div>`).join('')}</div>
+    ${arr(data.evidence).length ? `<div class="card" style="margin-top:24px"><h3>Sources</h3><ul>${
+      data.evidence.map(e => `<li id="source-${Number(e.id)}">[${Number(e.id)}] ${esc(e.source)}:
+      <a href="${safeUrl(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></li>`).join('')}</ul></div>` : ''}`;
+}
+
+$('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  $('button').disabled = true;
+  $('result').innerHTML = '';
+  $('status').textContent = 'Reading reviews and comparing opinions...';
+  try {
+    const response = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        product: $('product').value.trim(),
+        budget: $('budget').value.trim(),
+        needs: $('needs').value.trim()
+      })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Something went wrong.');
+    render(data);
+    $('status').textContent = '';
+  } catch (error) {
+    $('status').textContent = error.message;
+  } finally {
+    $('button').disabled = false;
+  }
+});
+</script>
+</body>
+</html>
