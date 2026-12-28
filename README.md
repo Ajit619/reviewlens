@@ -16,3 +16,5 @@ For real results, set these environment variables and restart:
 - YOUTUBE_API_KEY (enable YouTube Data API v3)
 
 Optional: GEMINI_MODEL
+
+![Uploading image.png…]()
